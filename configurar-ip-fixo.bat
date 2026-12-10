@@ -87,14 +87,20 @@ echo.
 set "ESCOLHA="
 set /p "ESCOLHA=Digite o NUMERO da conexao e aperte ENTER: "
 if not defined ESCOLHA goto passo1
-for /f "delims=0123456789" %%x in ("%ESCOLHA%") do goto numeroInvalido
+:: Remove espacos ao redor
+for /f "tokens=* delims= " %%a in ("%ESCOLHA%") do set "ESCOLHA=%%a"
+:: So aceita digitos (qualquer letra ou simbolo cai como invalido)
+echo %ESCOLHA%| findstr /r "^[0-9][0-9]*$" >nul
+if errorlevel 1 goto numeroInvalido
 if not defined CON_%ESCOLHA% goto numeroInvalido
 set "NOME_CONEXAO=!CON_%ESCOLHA%!"
 goto lerConfig
 
 :numeroInvalido
 echo.
-echo %VM%Numero invalido. Digite apenas um dos numeros da lista.%RS%
+echo %VM%"%ESCOLHA%" nao e um numero valido da lista.%RS%
+echo Digite apenas um dos numeros mostrados acima (ex: 1, 2, 3).
+echo.
 pause
 goto passo1
 
@@ -420,7 +426,7 @@ exit /b
 
 :: ---------- IP/mascara/gateway atuais: Windows 10/11 ----------
 :configModerno
-for /f "delims=" %%a in ('powershell -NoProfile -Command "$a='%NOME_CONEXAO%'; $c=Get-NetIPConfiguration -InterfaceAlias $a -EA 0; $i=$c.IPv4Address | Select-Object -First 1; $g=$c.IPv4DefaultGateway | Select-Object -First 1; if($i){ 'IP_ATUAL='+$i.IPAddress; $p=$i.PrefixLength; 'MASC_ATUAL='+((0..3 | ForEach-Object { $b=[math]::Min(8,[math]::Max(0,$p-8*$_)); 256-[math]::Pow(2,8-$b) }) -join '.') }; if($g){ 'GW_ATUAL='+$g.NextHop }"') do set "%%a"
+for /f "delims=" %%a in ('powershell -NoProfile -Command "$a='%NOME_CONEXAO%'; $c=Get-NetIPConfiguration -InterfaceAlias $a -EA 0; $i=$c.IPv4Address | Select-Object -First 1; $g=$c.IPv4DefaultGateway | Select-Object -First 1; $tbl=@{32='255.255.255.255';31='255.255.255.254';30='255.255.255.252';29='255.255.255.248';28='255.255.255.240';27='255.255.255.224';26='255.255.255.192';25='255.255.255.128';24='255.255.255.0';23='255.255.254.0';22='255.255.252.0';21='255.255.248.0';20='255.255.240.0';19='255.255.224.0';18='255.255.192.0';17='255.255.128.0';16='255.255.0.0';15='255.254.0.0';14='255.252.0.0';13='255.248.0.0';12='255.240.0.0';11='255.224.0.0';10='255.192.0.0';9='255.128.0.0';8='255.0.0.0'}; if($i){ 'IP_ATUAL='+$i.IPAddress; $m=$tbl[[int]$i.PrefixLength]; if($m){ 'MASC_ATUAL='+$m } }; if($g){ 'GW_ATUAL='+$g.NextHop }"') do set "%%a"
 exit /b
 
 :: ---------- IP/mascara/gateway atuais: XP/7/8 (netsh) ----------
@@ -481,7 +487,10 @@ exit /b
 :validaIP
 echo %~1| findstr /r "^[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*$" >nul
 if errorlevel 1 (
-    echo %VM%"%~1" nao e um endereco valido. Use o formato 192.168.0.10%RS%
+    echo.
+    echo %VM%"%~1" nao e um endereco valido.%RS%
+    echo Use somente numeros no formato 192.168.0.10 ^(quatro grupos separados por ponto^).
+    echo.
     pause
     exit /b 1
 )
