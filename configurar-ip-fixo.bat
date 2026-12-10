@@ -1,5 +1,5 @@
 @echo off
-title Configurar IP Fixo - Sistema Facial
+title Configurar IP Fixo
 
 :: ============================================================
 :: Descobre a versao do Windows
@@ -392,7 +392,7 @@ exit /b
 :cabecalho
 cls
 echo %CI%============================================================%RS%
-echo %CI%   CONFIGURAR IP FIXO - SISTEMA FACIAL%RS%
+echo %CI%   CONFIGURAR IP FIXO%RS%
 echo %CI%============================================================%RS%
 echo.
 echo %AM%%~1%RS%
